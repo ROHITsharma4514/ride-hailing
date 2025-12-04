@@ -39,6 +39,11 @@ router.post('/end-ride',
     rideController.endRide
 )
 
+router.post('/reject',
+    authMiddleware.authCaptain,
+    body('rideId').isMongoId().withMessage('Invalid ride id'),
+    rideController.rejectRide
+)
 
 
 module.exports = router;

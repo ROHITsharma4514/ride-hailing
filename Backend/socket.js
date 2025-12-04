@@ -19,10 +19,14 @@ function initializeSocket(server) {
         socket.on('join', async (data) => {
             const { userId, userType } = data;
 
+            console.log(`User joining: ${userId}, type: ${userType}`);
+
             if (userType === 'user') {
                 await userModel.findByIdAndUpdate(userId, { socketId: socket.id });
+                console.log(`User ${userId} socketId updated to ${socket.id}`);
             } else if (userType === 'captain') {
                 await captainModel.findByIdAndUpdate(userId, { socketId: socket.id });
+                console.log(`Captain ${userId} socketId updated to ${socket.id}`);
             }
         });
 
@@ -33,6 +37,8 @@ function initializeSocket(server) {
             if (!location || !location.ltd || !location.lng) {
                 return socket.emit('error', { message: 'Invalid location data' });
             }
+
+            console.log(`Captain ${userId} location updated:`, location);
 
             await captainModel.findByIdAndUpdate(userId, {
                 location: {

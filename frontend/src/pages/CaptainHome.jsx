@@ -45,15 +45,22 @@ const CaptainHome = () => {
         const locationInterval = setInterval(updateLocation, 10000)
         updateLocation()
 
-        // return () => clearInterval(locationInterval)
+        return () => clearInterval(locationInterval)
     }, [])
 
-    socket.on('new-ride', (data) => {
+    useEffect(() => {
+        const handleNewRide = (data) => {
+            console.log('New ride received:', data)
+            setRide(data)
+            setRidePopupPanel(true)
+        }
 
-        setRide(data)
-        setRidePopupPanel(true)
+        socket.on('new-ride', handleNewRide)
 
-    })
+        return () => {
+            socket.off('new-ride', handleNewRide)
+        }
+    }, [])
 
     async function confirmRide() {
 
@@ -72,6 +79,23 @@ const CaptainHome = () => {
         setRidePopupPanel(false)
         setConfirmRidePopupPanel(true)
 
+    }
+
+    async function rejectRide() {
+        try {
+            await axios.post(`${import.meta.env.VITE_BASE_URL}/rides/reject`, {
+                rideId: ride._id
+            }, {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`
+                }
+            })
+
+            setRidePopupPanel(false)
+            setRide(null)
+        } catch (error) {
+            console.error('Error rejecting ride:', error)
+        }
     }
 
 
@@ -120,6 +144,7 @@ const CaptainHome = () => {
                     setRidePopupPanel={setRidePopupPanel}
                     setConfirmRidePopupPanel={setConfirmRidePopupPanel}
                     confirmRide={confirmRide}
+                    rejectRide={rejectRide}
                 />
             </div>
             <div ref={confirmRidePopupPanelRef} className='fixed w-full h-screen z-10 bottom-0 translate-y-full bg-white px-3 py-10 pt-12'>

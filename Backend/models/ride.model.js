@@ -53,6 +53,11 @@ const rideSchema = new mongoose.Schema({
         select: false,
         required: true,
     },
+    
+    rejectedCaptains: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'captain'
+    }]
 })
 
 module.exports = mongoose.model('ride', rideSchema);

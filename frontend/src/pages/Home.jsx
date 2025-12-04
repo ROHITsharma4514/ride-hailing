@@ -170,20 +170,27 @@ const Home = () => {
         setVehiclePanel(true)
         setPanelOpen(false)
 
-        const response = await axios.get(`${import.meta.env.VITE_BASE_URL}/rides/get-fare`, {
-            params: { pickup, destination },
-            headers: {
-                Authorization: `Bearer ${localStorage.getItem('token')}`
-            }
-        })
+        try {
+            const response = await axios.get(`${import.meta.env.VITE_BASE_URL}/rides/get-fare`, {
+                params: { pickup, destination },
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`
+                }
+            })
 
-
-        setFare(response.data)
-
-
+            console.log('Fare response:', response.data);
+            setFare(response.data)
+        } catch (error) {
+            console.error('Error getting fare:', error);
+            alert('Could not calculate fare. Please check your pickup and destination addresses.');
+            setVehiclePanel(false);
+            setPanelOpen(true);
+        }
     }
 
     async function createRide() {
+        console.log('Creating ride with:', { pickup, destination, vehicleType });
+        
         const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/rides/create`, {
             pickup,
             destination,
@@ -194,7 +201,7 @@ const Home = () => {
             }
         })
 
-
+        console.log('Ride created:', response.data);
     }
 
     return (

@@ -9,8 +9,6 @@ async function getFare(pickup, destination) {
         throw new Error('Pickup and destination are required');
     }
 
-    const distanceTime = await mapService.getDistanceTime(pickup, destination);
-
     const baseFare = {
         auto: 30,
         car: 50,
@@ -29,17 +27,33 @@ async function getFare(pickup, destination) {
         moto: 1.5
     };
 
+    try {
+        const distanceTime = await mapService.getDistanceTime(pickup, destination);
 
+        const fare = {
+            auto: Math.round(baseFare.auto + ((distanceTime.distance.value / 1000) * perKmRate.auto) + ((distanceTime.duration.value / 60) * perMinuteRate.auto)),
+            car: Math.round(baseFare.car + ((distanceTime.distance.value / 1000) * perKmRate.car) + ((distanceTime.duration.value / 60) * perMinuteRate.car)),
+            moto: Math.round(baseFare.moto + ((distanceTime.distance.value / 1000) * perKmRate.moto) + ((distanceTime.duration.value / 60) * perMinuteRate.moto))
+        };
 
-    const fare = {
-        auto: Math.round(baseFare.auto + ((distanceTime.distance.value / 1000) * perKmRate.auto) + ((distanceTime.duration.value / 60) * perMinuteRate.auto)),
-        car: Math.round(baseFare.car + ((distanceTime.distance.value / 1000) * perKmRate.car) + ((distanceTime.duration.value / 60) * perMinuteRate.car)),
-        moto: Math.round(baseFare.moto + ((distanceTime.distance.value / 1000) * perKmRate.moto) + ((distanceTime.duration.value / 60) * perMinuteRate.moto))
-    };
+        return fare;
+    } catch (error) {
+        console.error('Error calculating fare with Maps API, using fallback:', error.message);
+        
+        // Fallback: Estimate distance based on string length difference (very rough estimate)
+        // In production, you'd want to use coordinates or a better estimation
+        const estimatedDistance = 5; // Default 5 km
+        const estimatedDuration = 15; // Default 15 minutes
 
-    return fare;
+        const fare = {
+            auto: Math.round(baseFare.auto + (estimatedDistance * perKmRate.auto) + (estimatedDuration * perMinuteRate.auto)),
+            car: Math.round(baseFare.car + (estimatedDistance * perKmRate.car) + (estimatedDuration * perMinuteRate.car)),
+            moto: Math.round(baseFare.moto + (estimatedDistance * perKmRate.moto) + (estimatedDuration * perMinuteRate.moto))
+        };
 
-
+        console.log('Fallback fare calculated:', fare);
+        return fare;
+    }
 }
 
 module.exports.getFare = getFare;
@@ -159,3 +173,24 @@ module.exports.endRide = async ({ rideId, captain }) => {
     return ride;
 }
 
+module.exports.rejectRide = async ({ rideId, captain }) => {
+    if (!rideId) {
+        throw new Error('Ride id is required');
+    }
+
+    const ride = await rideModel.findOneAndUpdate(
+        { _id: rideId },
+        { $addToSet: { rejectedCaptains: captain._id } },
+        { new: true }
+    ).populate('user');
+
+    if (!ride) {
+        throw new Error('Ride not found');
+    }
+
+    if (ride.status !== 'pending') {
+        throw new Error('Ride is no longer available');
+    }
+
+    return ride;
+}

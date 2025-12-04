@@ -8,6 +8,7 @@ const UserLogin = () => {
   const [ email, setEmail ] = useState('')
   const [ password, setPassword ] = useState('')
   const [ userData, setUserData ] = useState({})
+  const [ error, setError ] = useState('')
 
   const { user, setUser } = useContext(UserDataContext)
   const navigate = useNavigate()
@@ -16,24 +17,29 @@ const UserLogin = () => {
 
   const submitHandler = async (e) => {
     e.preventDefault();
+    setError('');
 
     const userData = {
       email: email,
       password: password
     }
 
-    const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/users/login`, userData)
+    try {
+      const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/users/login`, userData)
 
-    if (response.status === 200) {
-      const data = response.data
-      setUser(data.user)
-      localStorage.setItem('token', data.token)
-      navigate('/home')
+      if (response.status === 200) {
+        const data = response.data
+        setUser(data.user)
+        localStorage.setItem('token', data.token)
+        navigate('/home')
+      }
+
+      setEmail('')
+      setPassword('')
+    } catch (error) {
+      console.error('Login error:', error);
+      setError(error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Login failed. Please check your credentials.')
     }
-
-
-    setEmail('')
-    setPassword('')
   }
 
   return (
@@ -44,6 +50,7 @@ const UserLogin = () => {
         <form onSubmit={(e) => {
           submitHandler(e)
         }}>
+          {error && <div className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4'>{error}</div>}
           <h3 className='text-lg font-medium mb-2'>What's your email</h3>
           <input
             required

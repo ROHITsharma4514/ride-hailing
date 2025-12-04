@@ -8,6 +8,7 @@ const Captainlogin = () => {
 
   const [ email, setEmail ] = useState('')
   const [ password, setPassword ] = useState('')
+  const [ error, setError ] = useState('')
 
   const { captain, setCaptain } = React.useContext(CaptainDataContext)
   const navigate = useNavigate()
@@ -16,24 +17,31 @@ const Captainlogin = () => {
 
   const submitHandler = async (e) => {
     e.preventDefault();
+    setError('');
+
     const captain = {
       email: email,
       password
     }
 
-    const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/captains/login`, captain)
+    try {
+      const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/captains/login`, captain)
 
-    if (response.status === 200) {
-      const data = response.data
+      if (response.status === 200) {
+        const data = response.data
 
-      setCaptain(data.captain)
-      localStorage.setItem('token', data.token)
-      navigate('/captain-home')
+        setCaptain(data.captain)
+        localStorage.setItem('token', data.token)
+        navigate('/captain-home')
 
+      }
+
+      setEmail('')
+      setPassword('')
+    } catch (error) {
+      console.error('Captain login error:', error);
+      setError(error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || 'Login failed. Please check your credentials.')
     }
-
-    setEmail('')
-    setPassword('')
   }
   return (
     <div className='p-7 h-screen flex flex-col justify-between'>
@@ -43,6 +51,7 @@ const Captainlogin = () => {
         <form onSubmit={(e) => {
           submitHandler(e)
         }}>
+          {error && <div className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4'>{error}</div>}
           <h3 className='text-lg font-medium mb-2'>What's your email</h3>
           <input
             required
